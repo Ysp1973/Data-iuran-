@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Iuran PGRI</title>
+    <link rel="manifest" href="manifest.json">
+    <link rel="icon" type="image/png" href="https://ktadigitalpgri.org/assets/dist/img/logo.png">
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, sans-serif; padding: 15px; background-color: #f0f2f5; margin: 0; }
+        .container { max-width: 1000px; margin: auto; background: white; padding: 20px; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+        h2 { color: #d32f2f; text-align: center; margin-bottom: 20px; text-transform: uppercase; letter-spacing: 1px; }
+        
+        /* Area Pencarian Sejajar & Tengah */
+        .search-area { 
+            display: flex; flex-direction: column; align-items: center; gap: 10px;
+            background: #f9f9f9; padding: 20px; border-radius: 8px; margin-bottom: 25px;
+            border: 1px solid #eee;
+        }
+
+        /* Menyamakan Lebar Elemen */
+        select, .btn-group button { 
+            width: 100%; max-width: 220px; padding: 12px; 
+            border: 2px solid #ddd; border-radius: 4px; font-size: 15px; outline: none;
+        }
+
+        .btn-group { display: flex; flex-direction: column; gap: 10px; width: 100%; align-items: center; }
+
+        button { background: #d32f2f; color: white; border: none; cursor: pointer; font-weight: bold; transition: 0.3s; }
+        button:hover { background: #333; }
+        .btn-reset { background: #6c757d; }
+
+        /* Pengaturan Tablet & Desktop */
+        @media (min-width: 768px) {
+            .search-area { flex-direction: row; justify-content: center; }
+            .btn-group { flex-direction: row; width: auto; }
+            select, button { width: 180px; }
+        }
+
+        /* Tabel Responsif */
+        .table-container { overflow-x: auto; border-radius: 8px; border: 1px solid #eee; }
+        table { width: 100%; border-collapse: collapse; min-width: 600px; }
+        th { background: #d32f2f; color: white; padding: 15px; text-align: left; font-size: 14px; }
+        td { padding: 12px; border-bottom: 1px solid #eee; font-size: 14px; color: #444; }
+        tr:hover { background: #fff8f8; }
+
+        /* Warna Status Lunas / Belum Lunas */
+        .status-badge { padding: 6px 12px; border-radius: 20px; font-size: 12px; font-weight: bold; text-align: center; display: inline-block; min-width: 90px; }
+        .lunas { background-color: #e8f5e9; color: #2e7d32; border: 1px solid #2e7d32; }
+        .belum-lunas { background-color: #ffebee; color: #c62828; border: 1px solid #c62828; }
+
+        #loader { text-align: center; padding: 30px; font-weight: bold; color: #d32f2f; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>Monitoring Iuran Cabang PGRI</h2>
+    
+    <div class="search-area">
+        <select id="filterRanting">
+            <option value="">Semua Ranting</option>
+            <option value="Ranting 1">Ranting 1</option>
+            <option value="Ranting 2">Ranting 2</option>
+            <option value="Ranting 3">Ranting 3</option>
+            <option value="Ranting 4">Ranting 4</option>
+            <option value="Ranting 5">Ranting 5</option>
+            <option value="Ranting 6">Ranting 6</option>
+            <option value="Ranting 7">Ranting 7</option>
+        </select>
+
+        <select id="filterBulan">
+            <option value="">Semua Bulan</option>
+            <option value="Januari">Januari</option>
+            <option value="Februari">Februari</option>
+            <option value="Maret">Maret</option>
+            <option value="April">April</option>
+            <option value="Mei">Mei</option>
+            <option value="Juni">Juni</option>
+            <option value="Juli">Juli</option>
+            <option value="Agustus">Agustus</option>
+            <option value="September">September</option>
+            <option value="Oktober">Oktober</option>
+            <option value="November">November</option>
+            <option value="Desember">Desember</option>
+        </select>
+
+        <div class="btn-group">
+            <button onclick="terapkanFilter()">CARI DATA</button>
+            <button onclick="resetFilter()" class="btn-reset">RESET</button>
+        </div>
+    </div>
+
+    <div id="loader">Menghubungkan ke Database Google Sheets...</div>
+
+    <div class="table-container">
+        <table id="tabelData" style="display:none;">
+            <thead>
+                <tr>
+                    <th>No</th>
+                    <th>Nama Ranting</th>
+                    <th>Bulan</th>
+                    <th>Jumlah Uang</th>
+                    <th>Keterangan</th>
+                </tr>
+            </thead>
+            <tbody id="isiTabel"></tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+    let semuaData = [];
+    // GANTI LINK DI BAWAH INI DENGAN URL WEB APP ANDA
+   const webAppUrl = "https://script.google.com/macros/s/AKfycbzeYxZgSEgJblo6nvQto_a_ipQF6dhA2NNljxN7_DzVEKhSEDwu95jV2UzgRLzWKecR/exec";
+
+    async function loadData() {
+        try {
+            const response = await fetch(webAppUrl, { redirect: 'follow' });
+            semuaData = await response.json();
+            document.getElementById('loader').style.display = 'none';
+            document.getElementById('tabelData').style.display = 'table';
+            tampilkanData(semuaData);
+        } catch (e) {
+            document.getElementById('loader').innerHTML = 'Gagal Memuat Data. Periksa URL Web App atau Koneksi.';
+        }
+    }
+
+    function tampilkanData(data) {
+        const tbody = document.getElementById('isiTabel');
+        tbody.innerHTML = '';
+        
+        if (data.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;">Data tidak ditemukan.</td></tr>';
+            return;
+        }
+
+        data.forEach((item, index) => {
+            const isLunas = item.keterangan.toLowerCase() === "lunas";
+            const badgeClass = isLunas ? "lunas" : "belum-lunas";
+            
+            tbody.innerHTML += `<tr>
+                <td>${index + 1}</td>
+                <td>${item.ranting}</td>
+                <td>${item.bulan}</td>
+                <td>Rp ${item.uang.toLocaleString('id-ID')}</td>
+                <td><span class="status-badge ${badgeClass}">${item.keterangan}</span></td>
+            </tr>`;
+        });
+    }
+
+    function terapkanFilter() {
+        const ranting = document.getElementById('filterRanting').value;
+        const bulan = document.getElementById('filterBulan').value;
+
+        let hasil = semuaData;
+        if (ranting) hasil = hasil.filter(d => d.ranting === ranting);
+        if (bulan) hasil = hasil.filter(d => d.bulan === bulan);
+        
+        tampilkanData(hasil);
+    }
+
+    function resetFilter() {
+        document.getElementById('filterRanting').value = "";
+        document.getElementById('filterBulan').value = "";
+        tampilkanData(semuaData);
+    }
+
+    window.onload = loadData;
+</script>
+
+</body>
+</html>
